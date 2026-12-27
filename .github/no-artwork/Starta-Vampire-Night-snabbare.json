@@ -1,0 +1,18 @@
+[
+  [
+    "\"\"\"Start the locally built Direct3D 11 version of Vampire Night Export.\"\"\"\n\nimport argparse",
+    "\"\"\"Start the locally built Direct3D 11 version of Vampire Night Export.\"\"\"\n\nNO_ARTWORK_EDITION = True\n\nimport argparse"
+  ],
+  [
+    "    home.create_rectangle(px(32), px(95), px(1048), px(485), fill=PANEL, outline=BORDER)\n    home.art = None\n    art = Path(__file__).with_name(\"castle.png\")\n    if art.is_file():\n        source = tk.PhotoImage(master=window, file=str(art))\n        home.art = _desktop_photo(window, source, scale)\n    if os.environ.get(\"SVEA_HIDE_DEFAULTS\") == \"1\":\n        home.art = None\n    default_art = home.art\n    home.art = _art_photo(window, px(1016), px(390)) or default_art",
+    "    home.create_rectangle(px(32), px(95), px(1048), px(485), fill=PANEL, outline=BORDER)\n    home.art = None\n    default_art = home.art\n    home.art = _art_photo(window, px(1016), px(390)) or default_art"
+  ],
+  [
+    "        art_tile.picture = settings_picture or fallback\n        art_tile.itemconfigure(art_tile.image_id, image=art_tile.picture or \"\")\n\n    def change_art(reset=False):",
+    "        art_tile.picture = settings_picture or fallback\n        art_tile.itemconfigure(art_tile.image_id, image=art_tile.picture or \"\")\n        art_tile.delete(\"emptyArt\")\n        if not art_tile.picture:\n            empty_slot(art_tile, 137, 68, 16, 15)\n\n    def empty_slot(canvas,x,y,size,link):\n        canvas.create_text(px(x),px(y-size),text=\"Vampire Night\",font=(\"Segoe UI\",-px(size),\"bold\"),fill=\"white\",tags=\"emptyArt\")\n        canvas.create_text(px(x),px(y+size),text=\"Click to add your own image\",font=(\"Segoe UI\",-px(link),\"underline\"),fill=\"#ccaaff\",tags=\"emptyArt\")\n        canvas.tag_bind(\"emptyArt\",\"<ButtonRelease-1>\",lambda e: change_art())\n\n    def empty_home():\n        home.delete(\"emptyArt\")\n        if not home.art:\n            empty_slot(home,704,290,32,21)\n    empty_home()\n\n    def change_art(reset=False):"
+  ],
+  [
+    "            home.art = picture or default_art\n            home.itemconfigure(artwork_id, image=home.art or \"\")\n\n    art_button = action(580, 12, 144, 47, \"Settings art\", change_art, nav=True)",
+    "            home.art = picture or default_art\n            home.itemconfigure(artwork_id, image=home.art or \"\")\n            empty_home()\n\n    art_button = action(580, 12, 144, 47, \"Settings art\", change_art, nav=True)"
+  ]
+]

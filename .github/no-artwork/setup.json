@@ -1,0 +1,6 @@
+[
+  [
+    "\ndef update_installed_launchers(executable):\n    folder = executable.parent\n    data = folder / INSTALL_DATA",
+    "\ndef update_installed_launchers(executable):\n    if (b\"NO_ARTWORK_EDITION = True\" not in LAUNCHER.read_bytes()\n            or (APP / \"outputs/castle.png\").read_bytes() != b'\\x89PNG\\r\\n\\x1a\\n\\x00\\x00\\x00\\rIHDR\\x00\\x00\\x00\\x01\\x00\\x00\\x00\\x01\\x08\\x02\\x00\\x00\\x00\\x90wS\\xde\\x00\\x00\\x00\\x0cIDATx\\x9cc\\x10\\x92P\\x03\\x00\\x00\\x90\\x00Q\\x04|~\\x93\\x00\\x00\\x00\\x00IEND\\xaeB`\\x82'):\n        raise RuntimeError(\"The No-Artwork launcher package is incomplete. Download the No-Artwork edition again.\")\n    folder = executable.parent\n    data = folder / INSTALL_DATA"
+  ]
+]
