@@ -4,6 +4,14 @@ An unofficial Windows recompilation of the Namco System 246 arcade version of **
 
 [Windows downloads](https://github.com/davidptrssvea/Vampire-Night-Recomp/releases) · [Building from source](BUILDING.md)
 
+## v0.1.15 · Rapid Fire, Solo P2 and optional crosshairs
+
+- **Gameplay → Rapid Fire (mouse / keyboard)** is off by default. Hold Shoot while aiming on screen to fire repeatedly. Reload takes priority. Enabling Rapid Fire disables arcade and practice record saving, including Direct Play. Gamepads and dual light guns keep manual fire.
+- **Controls → Player input → Solo P2 (Mouse + Keyboard)** lets one player start and continue on the Player 2 side with the usual bindings. Your mouse keeps the Player 1 sight and calibration. Practice and Test Menu use Player 1.
+- Choose **Crosshair → Off** for either player in settings or the pause menu. This hides the sight while keeping aim active.
+
+To update, close the game and run the [Windows installer](https://github.com/davidptrssvea/Vampire-Night-Recomp/releases/tag/v0.1.15) in your existing installation folder. Choose **Update Launchers** if the game is already set up. The No-Artwork installer offers the same controls.
+
 ## v0.1.14 · Windowed launcher and settings artwork
 
 The launcher and settings now share a centered, regular window. You can bring other apps in front of it. Your in-game display mode stays independent.
