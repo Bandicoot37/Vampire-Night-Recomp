@@ -822,6 +822,31 @@ def choose_settings(settings, *, window=None, arcade_sram_path=None, arcade_sram
             bindings[key] = code
             binding_text[key].set(KEY_NAMES[code])
 
+    def bind_p2_keyboard(key, label):
+        dialog = tk.Toplevel(window)
+        dialog.title("Player 2 - " + label)
+        dialog.transient(window)
+        dialog.resizable(False, False)
+        status = tk.StringVar(value="Press a keyboard key. Esc cancels.")
+        ttk.Label(dialog, textvariable=status, padding=18).grid()
+
+        def press(event):
+            if event.keysym == "Escape":
+                dialog.destroy()
+                return "break"
+            code = key_code(event.keysym)
+            if code is None or code < 0 or code not in KEY_NAMES:
+                status.set("Choose a supported key.")
+            else:
+                p2_keyboard_codes[key] = code
+                p2_keyboard_text[key].set(KEY_NAMES[code])
+                dialog.destroy()
+            return "break"
+
+        dialog.bind("<KeyPress>", press)
+        dialog.grab_set()
+        dialog.focus_set()
+
     compact = window.winfo_screenheight() < 790 or window.winfo_screenwidth() < 1120
     scale = _desktop_scale(window)
 
@@ -1086,6 +1111,17 @@ def choose_settings(settings, *, window=None, arcade_sram_path=None, arcade_sram
         row=len(BINDINGS) + 3, column=1, sticky="ew", pady=(px(7), px(11)))
     ttk.Checkbutton(player_one, text="Raw mouse input", variable=raw_mouse).grid(
         row=len(BINDINGS) + 4, columnspan=2, sticky="w", pady=px(3))
+    ttk.Label(player_one, text="Player 1 controller buttons", style="Heading.TLabel").grid(
+        row=len(BINDINGS) + 6, columnspan=2, sticky="w", pady=(px(12), px(6)))
+    p1_pad_pickers = {}
+    for row, (key, label, default) in enumerate(P1_PAD_BINDINGS, start=len(BINDINGS) + 7):
+        ttk.Label(player_one, text=label).grid(row=row, column=0, sticky="w", padx=control_label_gap)
+        picker = ttk.Combobox(player_one, state="readonly",
+                              values=(f"Default ({default})", *PAD_BUTTONS[1:]),
+                              font=body_font, width=19)
+        picker.current(settings[key])
+        picker.grid(row=row, column=1, sticky="ew", pady=px(3))
+        p1_pad_pickers[key] = picker
     ttk.Label(player_two, text="Controller buttons", style="Heading.TLabel").grid(
         row=3, columnspan=2, sticky="w", pady=(px(7), px(6)))
     p2_pickers = {}
@@ -1108,6 +1144,19 @@ def choose_settings(settings, *, window=None, arcade_sram_path=None, arcade_sram
     ttk.Label(player_two, text="For two light guns, select Two Light Guns above and pull each trigger when prompted.",
               style="Muted.TLabel", wraplength=px(575), justify="left").grid(
                   row=len(P2_BINDINGS) + 4, columnspan=2, sticky="w", pady=(px(13), 0))
+    ttk.Label(player_two, text="Player 2 keyboard (Mouse + Keyboard P2 mode)",
+              style="Heading.TLabel").grid(
+                  row=len(P2_BINDINGS) + 5, columnspan=2, sticky="w", pady=(px(14), px(6)))
+    for row, (key, label, _) in enumerate(P2_KEY_BINDINGS, start=len(P2_BINDINGS) + 6):
+        ttk.Label(player_two, text=label).grid(row=row, column=0, sticky="w", padx=control_label_gap)
+        ttk.Button(player_two, textvariable=p2_keyboard_text[key],
+                   command=lambda key=key, label=label: bind_p2_keyboard(key, label)).grid(
+                       row=row, column=1, sticky="ew", pady=px(3))
+    speed_row = len(P2_BINDINGS) + 6 + len(P2_KEY_BINDINGS)
+    ttk.Label(player_two, text="Keyboard aim speed (%)").grid(
+        row=speed_row, column=0, sticky="w", padx=control_label_gap)
+    ttk.Spinbox(player_two, from_=10, to=200, increment=5, width=7,
+                textvariable=p2_keyboard_speed).grid(row=speed_row, column=1, sticky="w")
     audio.columnconfigure(0, weight=1)
     for row, (key, label, _, maximum) in enumerate(VOLUMES):
         level = levels[key]
