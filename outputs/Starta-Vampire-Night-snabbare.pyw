@@ -61,7 +61,7 @@ ARCADE_RANKING_OFFSET = 0x12C
 ARCADE_RANKING_ENTRY = struct.Struct("<4s4xI")
 ARCADE_RANKING_COUNT = 10
 PLAYER_MODES = ("Automatic", "Mouse + Controller", "Two Light Guns (Raw Input)", "Single Player (Player 2 Off)",
-                "Solo P2 (Mouse + Keyboard)")
+                "Solo P2 (Mouse + Keyboard)", "Mouse + Keyboard (Player 2)")
 PAD_BUTTONS = ("Default", "D-pad Up", "D-pad Right", "D-pad Down", "D-pad Left", "Y / Triangle",
                "B / Circle", "A / Cross", "X / Square", "LB / L1", "LT / L2", "RB / R1", "RT / R2",
                "View / Select", "Guide", "Start / Options", "L3", "R3")
@@ -71,6 +71,23 @@ P2_BINDINGS = (
     ("p2_coin", "Insert coin", "View"),
     ("p2_start", "Start", "Start"),
     ("p2_pause", "Pause", "Y"),
+)
+P1_PAD_BINDINGS = (
+    ("p1_pad_shoot", "Shoot", "RT / A"),
+    ("p1_pad_reload", "Reload", "LT / B"),
+    ("p1_pad_coin", "Insert coin", "View"),
+    ("p1_pad_start", "Start", "Start"),
+    ("p1_pad_pause", "Pause", "Y"),
+)
+P2_KEY_BINDINGS = (
+    ("p2_key_shoot", "Shoot", 345),       # Right Ctrl
+    ("p2_key_reload", "Reload", 344),     # Right Shift
+    ("p2_key_coin", "Insert coin", 54),   # 6
+    ("p2_key_start", "Start", 80),        # P
+    ("p2_key_up", "Aim up", 73),          # I
+    ("p2_key_down", "Aim down", 75),      # K
+    ("p2_key_left", "Aim left", 74),      # J
+    ("p2_key_right", "Aim right", 76),    # L
 )
 BINDINGS = (
     ("shoot", "Shoot", -1),
@@ -196,6 +213,9 @@ def load_settings(path, pause_path=None, *, baseline=None):
                 "bicubic": False, "single_field": False, "title_stable": False, "infinite_lives": False, "infinite_ammo": False, "rapid_fire": False}
     settings.update({key: code for key, _, code in BINDINGS})
     settings.update({key: 0 for key, _, _ in P2_BINDINGS})
+    settings.update({key: 0 for key, _, _ in P1_PAD_BINDINGS})
+    settings.update({key: code for key, _, code in P2_KEY_BINDINGS})
+    settings["p2_key_speed"] = 65
     settings.update({key: default for key, _, default, _ in VOLUMES})
     settings.update(dict.fromkeys(SIGHT_LIMITS, 100))
     settings.update({key: 0 for key, _ in MOUSE_OFFSETS})
@@ -265,6 +285,17 @@ def load_settings(path, pause_path=None, *, baseline=None):
         if type(value) is int and 0 < value < len(PAD_BUTTONS) and value not in seen_buttons:
             settings[key] = value
             seen_buttons.add(value)
+    for key, _, _ in P1_PAD_BINDINGS:
+        value = saved.get(key)
+        if type(value) is int and 0 <= value < len(PAD_BUTTONS):
+            settings[key] = value
+    for key, _, _ in P2_KEY_BINDINGS:
+        value = saved.get(key)
+        if type(value) is int and value in KEY_NAMES and value >= 0:
+            settings[key] = value
+    speed = saved.get("p2_key_speed")
+    if type(speed) is int and 10 <= speed <= 200:
+        settings["p2_key_speed"] = speed
     for key, _, _, maximum in VOLUMES:
         value = saved.get(key)
         if type(value) is int and 0 <= value <= maximum:
@@ -694,6 +725,9 @@ def choose_settings(settings, *, window=None, arcade_sram_path=None, arcade_sram
     cabinet_outputs = tk.BooleanVar(value=settings["cabinet_outputs"])
     bindings = {key: settings[key] for key, _, _ in BINDINGS}
     binding_text = {key: tk.StringVar(value=KEY_NAMES[code]) for key, code in bindings.items()}
+    p2_keyboard_codes = {key: settings[key] for key, _, _ in P2_KEY_BINDINGS}
+    p2_keyboard_text = {key: tk.StringVar(value=KEY_NAMES[code]) for key, code in p2_keyboard_codes.items()}
+    p2_keyboard_speed = tk.StringVar(value=str(settings["p2_key_speed"]))
     levels = {key: tk.IntVar(value=settings[key]) for key, _, _, _ in VOLUMES}
     sight_sizes = {key: tk.StringVar(value=str(settings[key])) for key in SIGHT_LIMITS}
     mouse_offsets = {key: tk.StringVar(value=str(settings[key])) for key, _ in MOUSE_OFFSETS}
@@ -728,6 +762,12 @@ def choose_settings(settings, *, window=None, arcade_sram_path=None, arcade_sram
         choice.update({key: variable.get() for key, variable in options.items()})
         choice.update({key: level.get() for key, level in levels.items()})
         choice.update({key: picker.current() for key, picker in p2_pickers.items()})
+        choice.update({key: picker.current() for key, picker in p1_pad_pickers.items()})
+        choice.update(p2_keyboard_codes)
+        try:
+            choice["p2_key_speed"] = min(200, max(10, int(p2_keyboard_speed.get())))
+        except ValueError:
+            choice["p2_key_speed"] = settings["p2_key_speed"]
         for key, variable in sight_sizes.items():
             raw = variable.get()
             choice[key] = min(SIGHT_LIMITS[key], max(50, int(raw))) if raw.isdecimal() and len(raw) <= 4 else settings[key]
@@ -1311,6 +1351,9 @@ def game_settings_environment(settings, launch_practice):
                VPN3_VSYNC=str(int(settings["vsync"])))
     env.update({f"VPN3_BIND_{key.upper()}": str(settings[key]) for key, _, _ in BINDINGS})
     env.update({f"VPN3_{key.upper()}": str(settings[key]) for key, _, _ in P2_BINDINGS})
+    env.update({f"VPN3_{key.upper()}": str(settings[key]) for key, _, _ in P1_PAD_BINDINGS})
+    env.update({f"VPN3_{key.upper()}": str(settings[key]) for key, _, _ in P2_KEY_BINDINGS})
+    env["VPN3_P2_KEY_SPEED"] = str(settings["p2_key_speed"])
     env.update({f"VPN3_VOLUME_{key.upper()}": str(settings[key]) for key, _, _, _ in VOLUMES})
     env.update({f"VPN3_{key.upper()}": str(settings[key]) for key in SIGHT_LIMITS})
     env.update({f"VPN3_{key.upper()}": str(settings[key]) for key, _ in MOUSE_OFFSETS})
