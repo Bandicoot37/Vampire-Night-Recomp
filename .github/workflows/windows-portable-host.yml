@@ -1,0 +1,103 @@
+name: Windows x64 portable host
+on:
+  push:
+    branches: [feature/flexible-keyboard-gamepad-controls]
+    paths: ['.github/workflows/windows-portable-host.yml', 'work/**', 'patches/**', 'outputs/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 180
+    steps:
+      - name: Configure Git line endings before checkout
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - name: Build game-independent toolchain
+        shell: pwsh
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.longpaths true
+          $env:PYTHONPATH = "$pwd/work"
+          @'
+          from pathlib import Path
+          for patch in Path('patches').glob('*.patch'):
+              patch.write_bytes(patch.read_bytes().replace(b'\r\n', b'\n'))
+          import build_vpn3_windows_release as b
+          from build_vpn3_tools import env, source
+          b.GRAPHICS_SHA256 = "976078f58b23ad2b48b3d9645836ae19cd3046ba3df8f540743b76d55c9f54fa"
+          portable = Path.cwd() / "outputs/vpn3-prototype/portable"
+          env["CL"] = '/DVPN3_LOCAL_BOSS_RECIPES /I"' + str(portable) + '"'
+          original = b.run
+          def run(command, log, **kwargs):
+              if any(str(x).endswith("build_vpn3_boss_practice.py") for x in command):
+                  return
+              if command[0] == "git" and len(command) > 1 and command[1] == "apply":
+                  command = [*command[:2], "--ignore-space-change", *command[2:]]
+              if command[0] == "tar":
+                  command = [r"C:\Program Files\7-Zip\7z.exe", "x", str(command[2]), "-o" + str(command[4]), "-y"]
+              try:
+                  return original(command, log, **kwargs)
+              except Exception:
+                  if log.is_file():
+                      print(log.read_text(errors="replace"), flush=True)
+                  raise
+          b.run = run
+          b.prepare_tools(None, Path("unused"), Path("work/setup-logs"))
+          '@ | python -
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Build portable host
+        shell: pwsh
+        run: |
+          python work/build_vpn3_portable_host.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Download pinned portable compiler
+        shell: pwsh
+        run: |
+          $zip = "$env:RUNNER_TEMP/llvm-mingw.zip"
+          curl.exe -fL --retry 3 "https://github.com/mstorsjo/llvm-mingw/releases/download/20261202/llvm-mingw-20261202-ucrt-x86_64.zip" -o $zip
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & "C:/Program Files/7-Zip/7z.exe" x $zip "-o$pwd/work/vpn3-portable" -y
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Package standalone installer
+        shell: pwsh
+        run: |
+          python work/package_vpn3_portable.py --redist "$env:VCToolsRedistDir/x64/Microsoft.VC143.CRT"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Vampire-Night-Standalone-Windows-x64
+          path: outputs/Vampire-Night-Recomp-Windows.exe
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Vampire-Night-Windows-x64-host
+          path: |
+            work/vpn3-portable/host/vpn3-host.exe
+            work/vpn3-portable/host/guest-include/
+            work/ps2recomp-vpn3-build/ps2xAnalyzer/ps2_analyzer.exe
+            work/ps2recomp-vpn3-build/ps2xRecomp/ps2_recomp.exe
+            work/libchdr-ref-build/chdr.dll
+            outputs/Starta-Vampire-Night-snabbare.pyw
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Windows-build-logs
+          path: |
+            work/setup-logs/
+            work/**/extract.log
+            work/**/configure.log
+            work/**/build.log
+            work/**/*-fetch.log
+            work/**/*-patch.log
+            work/*-ps2recomp.log
+            work/deps/*-kzgs.log

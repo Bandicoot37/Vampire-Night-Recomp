@@ -111,6 +111,8 @@ def prepare_tools(graphics_deps, job, logs):
     ):
         checkout(path, f"https://github.com/{repo}.git", commit, *(patch_dir / patch for patch in patches))
     scripts = Path(__file__).resolve().parent
+    run([sys.executable, "-B", scripts / "apply_flexible_controls.py", source],
+        logs / "apply_flexible_controls.log")
     run([sys.executable, "-B", scripts / "build_vpn3_boss_practice.py", "--events", job / "mc0/EVTBL",
          "--trace", scripts / "vpn3-boss-event-index.csv", "--out",
          source / "ps2xRuntime/src/lib/vpn3_boss_practice.h"], logs / "build_vpn3_boss_practice.log")

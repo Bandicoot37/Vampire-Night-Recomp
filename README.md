@@ -83,6 +83,10 @@ On first setup, the recompiler translates the arcade game's MIPS CPU code into C
 
 **Why GitHub shows mostly Python.** Python handles the installer, settings launcher, and build automation. GitHub's language bar counts source file bytes in the default branch. The game code is generated locally from your dump, and the repository stores changes to the upstream C++ components as patches.
 
+## Bandicoot fork: flexible keyboard and gamepad controls
+
+This fork adds Player 1 gamepad button remapping and an independent Player 2 keyboard aiming mode, alongside the existing mouse, controller and Raw Input light-gun options. See [FLEXIBLE-CONTROLS.md](FLEXIBLE-CONTROLS.md) for the controls, default keys, and current testing limitations.
+
 ## Features
 
 - **Video and CRT.** Original, 720p, 1080p and 4K output presets with higher internal rendering scales. Original 4:3 and preview 16:9, FXAA, up to 16× anisotropic filtering, and Arcade, Soft and Sharp CRT shader presets.

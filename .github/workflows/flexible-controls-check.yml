@@ -1,0 +1,29 @@
+name: Flexible controls checks
+
+on:
+  push:
+    branches:
+      - feature/flexible-keyboard-gamepad-controls
+  pull_request:
+    paths:
+      - "work/apply_flexible_controls.py"
+      - "work/build_vpn3_windows_release.py"
+      - "outputs/Starta-Vampire-Night-snabbare.pyw"
+      - "patches/kzgs.patch"
+      - "patches/ps2recomp.patch"
+      - "tests/test_flexible_controls.py"
+      - ".github/workflows/flexible-controls-check.yml"
+
+jobs:
+  source-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check Python syntax
+        run: |
+          python -m py_compile work/apply_flexible_controls.py work/build_vpn3_windows_release.py outputs/Starta-Vampire-Night-snabbare.pyw tests/test_flexible_controls.py
+      - name: Check input transformations and defaults
+        run: python -m unittest discover -s tests -p test_flexible_controls.py -v
