@@ -39,6 +39,8 @@ jobs:
           def run(command, log, **kwargs):
               if any(str(x).endswith("build_vpn3_boss_practice.py") for x in command):
                   return
+              if command[0] == "git" and len(command) > 1 and command[1] == "apply":
+                  command = [*command[:2], "--ignore-space-change", *command[2:]]
               if command[0] == "tar":
                   command = [r"C:\Program Files\7-Zip\7z.exe", "x", str(command[2]), "-o" + str(command[4]), "-y"]
               try:
@@ -79,3 +81,4 @@ jobs:
             work/**/*-fetch.log
             work/**/*-patch.log
             work/*-ps2recomp.log
+            work/deps/*-kzgs.log
