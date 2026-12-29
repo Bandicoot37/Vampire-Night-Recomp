@@ -35,7 +35,14 @@ jobs:
           def run(command, log, **kwargs):
               if any(str(x).endswith("build_vpn3_boss_practice.py") for x in command):
                   return
-              return original(command, log, **kwargs)
+              if command[0] == "tar":
+                  command = [r"C:\Program Files\7-Zip\7z.exe", "x", str(command[2]), "-o" + str(command[4]), "-y"]
+              try:
+                  return original(command, log, **kwargs)
+              except Exception:
+                  if log.is_file():
+                      print(log.read_text(errors="replace"), flush=True)
+                  raise
           b.run = run
           b.prepare_tools(None, Path("unused"), Path("work/setup-logs"))
           '@ | python -
@@ -62,6 +69,7 @@ jobs:
           name: Windows-build-logs
           path: |
             work/setup-logs/
+            work/**/extract.log
             work/**/configure.log
             work/**/build.log
             work/**/*-fetch.log
