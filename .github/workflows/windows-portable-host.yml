@@ -28,6 +28,7 @@ jobs:
           from pathlib import Path
           import build_vpn3_windows_release as b
           from build_vpn3_tools import env, source
+          b.GRAPHICS_SHA256 = "976078f58b23ad2b48b3d9645836ae19cd3046ba3df8f540743b76d55c9f54fa"
           portable = Path.cwd() / "outputs/vpn3-prototype/portable"
           env["CL"] = '/DVPN3_LOCAL_BOSS_RECIPES /I"' + str(portable) + '"'
           original = b.run
