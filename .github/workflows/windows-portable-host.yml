@@ -11,6 +11,8 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 180
     steps:
+      - name: Configure Git line endings before checkout
+        run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
@@ -26,6 +28,8 @@ jobs:
           $env:PYTHONPATH = "$pwd/work"
           @'
           from pathlib import Path
+          for patch in Path('patches').glob('*.patch'):
+              patch.write_bytes(patch.read_bytes().replace(b'\r\n', b'\n'))
           import build_vpn3_windows_release as b
           from build_vpn3_tools import env, source
           b.GRAPHICS_SHA256 = "976078f58b23ad2b48b3d9645836ae19cd3046ba3df8f540743b76d55c9f54fa"
@@ -74,3 +78,4 @@ jobs:
             work/**/build.log
             work/**/*-fetch.log
             work/**/*-patch.log
+            work/*-ps2recomp.log
