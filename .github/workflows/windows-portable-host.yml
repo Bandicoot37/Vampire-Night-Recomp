@@ -1,0 +1,67 @@
+name: Windows x64 portable host
+on:
+  push:
+    branches: [feature/flexible-keyboard-gamepad-controls]
+    paths: ['.github/workflows/windows-portable-host.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - name: Build game-independent toolchain
+        shell: pwsh
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.longpaths true
+          $env:PYTHONPATH = "$pwd/work"
+          @'
+          from pathlib import Path
+          import build_vpn3_windows_release as b
+          from build_vpn3_tools import env, source
+          portable = Path.cwd() / "outputs/vpn3-prototype/portable"
+          env["CL"] = '/DVPN3_LOCAL_BOSS_RECIPES /I"' + str(portable) + '"'
+          original = b.run
+          def run(command, log, **kwargs):
+              if any(str(x).endswith("build_vpn3_boss_practice.py") for x in command):
+                  return
+              return original(command, log, **kwargs)
+          b.run = run
+          b.prepare_tools(None, Path("unused"), Path("work/setup-logs"))
+          '@ | python -
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Build portable host
+        shell: pwsh
+        run: |
+          python work/build_vpn3_portable_host.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Vampire-Night-Windows-x64-host
+          path: |
+            work/vpn3-portable/host/vpn3-host.exe
+            work/vpn3-portable/host/guest-include/
+            work/ps2recomp-vpn3-build/ps2xAnalyzer/ps2_analyzer.exe
+            work/ps2recomp-vpn3-build/ps2xRecomp/ps2_recomp.exe
+            work/libchdr-ref-build/chdr.dll
+            outputs/Starta-Vampire-Night-snabbare.pyw
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Windows-build-logs
+          path: |
+            work/setup-logs/
+            work/**/configure.log
+            work/**/build.log
+            work/**/*-fetch.log
+            work/**/*-patch.log
